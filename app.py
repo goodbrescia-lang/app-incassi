@@ -2,7 +2,6 @@ import streamlit as st
 import gspread
 from google.oauth2.service_account import Credentials
 import json
-from datetime import datetime
 
 st.set_page_config(page_title="Incassi App - Checchi", layout="centered")
 
@@ -14,7 +13,7 @@ st.write("Registra gli incassi giornalieri")
 def connect_to_sheets():
     scopes = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
     creds_json = st.secrets["GOOGLE_CREDENTIALS_JSON"]
-    creds_dict = json.loads(creds_json)
+    creds_dict = json.loads(creds_json) if isinstance(creds_json, str) else dict(creds_json)
     credentials = Credentials.from_service_account_info(creds_dict, scopes=scopes)
     client = gspread.authorize(credentials)
     return client
@@ -31,7 +30,6 @@ except Exception as e:
 # --- LETTURA DIPENDENTI DAL FOGLIO ---
 try:
     dipendenti_list = worksheet_personale.col_values(1)
-    # Rimuove eventuali righe vuote
     dipendenti_list = [d for d in dipendenti_list if d.strip() and d.lower() != "nomi"] 
 except:
     dipendenti_list = []
@@ -70,7 +68,6 @@ if dipendenti_list:
     cols_ore = st.columns(2)
     for i, dipendente in enumerate(dipendenti_list):
         with cols_ore[i % 2]:
-            # Usiamo step 0.5 per consentire mezze ore
             ore = st.number_input(f"Ore {dipendente}", min_value=0.0, step=0.5, format="%.1f")
             ore_personale[dipendente] = ore
 
@@ -80,7 +77,7 @@ incasso_totale = sum([pos_sella, pos_amex, contanti, satispay, sumup, deliveroo,
 media_coperto = incasso_totale / num_coperti if num_coperti > 0 else 0.0
 totale_ore = sum(ore_personale.values())
 differenza_cassa = incasso_totale - battuto
-iva_stimata = incasso_totale - (incasso_totale / 1.10) # Calcolo scorporo IVA 10%
+iva_stimata = incasso_totale - (incasso_totale / 1.10)
 
 st.info(f"**Incasso Totale:** € {incasso_totale:.2f}\n\n"
         f"**Media Coperto:** € {media_coperto:.2f}\n\n"
@@ -96,7 +93,6 @@ if st.button("Salva Chiusura", type="primary"):
             pos_sella, pos_amex, contanti, satispay, sumup, deliveroo, glovo, paypal, stripe, battuto,
             num_scontrini, num_coperti, incasso_totale, media_coperto, totale_ore
         ]
-        # Aggiunge le ore dinamicamente
         for dipendente in dipendenti_list:
             riga.append(ore_personale[dipendente])
 
