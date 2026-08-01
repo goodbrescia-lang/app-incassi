@@ -13,7 +13,16 @@ st.write("Registra gli incassi giornalieri")
 def connect_to_sheets():
     scopes = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
     creds_json = st.secrets["GOOGLE_CREDENTIALS_JSON"]
-    creds_dict = json.loads(creds_json) if isinstance(creds_json, str) else dict(creds_json)
+    
+    if isinstance(creds_json, str):
+        creds_dict = json.loads(creds_json)
+    else:
+        creds_dict = dict(creds_json)
+    
+    # Sistema automaticamente i codici a capo della chiave privata
+    if "private_key" in creds_dict:
+        creds_dict["private_key"] = creds_dict["private_key"].replace("\\n", "\n")
+        
     credentials = Credentials.from_service_account_info(creds_dict, scopes=scopes)
     client = gspread.authorize(credentials)
     return client
